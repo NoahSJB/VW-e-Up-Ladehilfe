@@ -1,37 +1,21 @@
 // Rechenweg für die kWh-Anzeige (VW e-Up!, lineare Anzeige in 6,25-%-Schritten)
 //
-// batteryKwhTo92: kWh, die dem Akku von der jeweiligen Anzeige bis 92 % fehlen.
-// Das ist die bisherige Kalibrierung (alte Netz-kWh × 0,89). Im Mittel sind das
-// 0,248 kWh je Prozentpunkt der Anzeige (≈ 24,8 kWh pro 100 %).
-//
-// Ziel 80 % statt 92 %: 12 Prozentpunkte × 0,248 kWh = 2,98 kWh weniger in den Akku.
-// Netz-kWh (an der Wallbox einzustellen) = Akku-kWh ÷ 0,89 Ladewirkungsgrad,
-// auf ganze kWh gerundet. Liegt die Anzeige schon über dem Ziel, gilt 0 kWh.
-const CALIBRATION_TARGET_PERCENT = 92;
-const TARGET_PERCENT = 80;
-const KWH_PER_PERCENT = 0.248;
+// Nutzbare Kapazität heute = 32,3 kWh (netto, laut VW) × 88 % SoH ≈ 28,4 kWh
+// Akku-kWh bis zum Ziel    = nutzbare Kapazität × (80 % − Anzeige)
+// Wallbox-kWh              = Akku-kWh ÷ 0,89 (ca. 11 % Ladeverlust)
+// Ergebnis auf ganze kWh gerundet. Liegt die Anzeige schon über dem Ziel, gilt 0 kWh.
+const NET_CAPACITY_KWH = 32.3;
+const STATE_OF_HEALTH = 0.88;
 const CHARGE_EFFICIENCY = 0.89;
+const TARGET_PERCENT = 80;
+
+const usableKwh = NET_CAPACITY_KWH * STATE_OF_HEALTH;
 
 const chargeLevels = [
-  { display: 100.0, batteryKwhTo92: 0 },
-  { display: 93.75, batteryKwhTo92: 0 },
-  { display: 87.5, batteryKwhTo92: 1 },
-  { display: 81.25, batteryKwhTo92: 2 },
-  { display: 75.0, batteryKwhTo92: 4 },
-  { display: 68.75, batteryKwhTo92: 6 },
-  { display: 62.5, batteryKwhTo92: 7 },
-  { display: 56.25, batteryKwhTo92: 9 },
-  { display: 50.0, batteryKwhTo92: 11 },
-  { display: 43.75, batteryKwhTo92: 12 },
-  { display: 37.5, batteryKwhTo92: 14 },
-  { display: 31.25, batteryKwhTo92: 15 },
-  { display: 25.0, batteryKwhTo92: 16 },
-  { display: 18.75, batteryKwhTo92: 18 },
-  { display: 12.5, batteryKwhTo92: 20 },
-  { display: 6.25, batteryKwhTo92: 21 },
-].map(({ display, batteryKwhTo92 }) => {
-  const lessToTarget = (CALIBRATION_TARGET_PERCENT - TARGET_PERCENT) * KWH_PER_PERCENT;
-  const batteryKwh = Math.max(0, batteryKwhTo92 - lessToTarget);
+  100.0, 93.75, 87.5, 81.25, 75.0, 68.75, 62.5, 56.25,
+  50.0, 43.75, 37.5, 31.25, 25.0, 18.75, 12.5, 6.25,
+].map((display) => {
+  const batteryKwh = Math.max(0, (usableKwh * (TARGET_PERCENT - display)) / 100);
 
   return { display, kwh: Math.round(batteryKwh / CHARGE_EFFICIENCY) };
 });
